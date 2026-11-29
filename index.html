@@ -1,0 +1,551 @@
+audited_html = """<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KaiLLM Lite</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    background-color: #111111;
+    color: #eeeeee;
+    font-family: sans-serif;
+    font-size: 13px;
+    line-height: 1.35;
+    padding: 4px;
+    padding-bottom: 24px;
+  }
+  .header {
+    background-color: #222222;
+    border-bottom: 1px solid #444444;
+    padding: 4px 6px;
+    margin-bottom: 6px;
+  }
+  .header-title {
+    font-weight: bold;
+    font-size: 13px;
+    color: #4da6ff;
+  }
+  .status-bar {
+    font-size: 11px;
+    color: #cccccc;
+    margin-top: 2px;
+  }
+  .section-box {
+    background-color: #1a1a1a;
+    border: 1px solid #333333;
+    padding: 5px;
+    margin-bottom: 6px;
+  }
+  .label {
+    display: block;
+    font-size: 11px;
+    color: #aaaaaa;
+    margin-bottom: 2px;
+  }
+  .input-field, .textarea-field, .select-field {
+    width: 100%;
+    background-color: #000000;
+    color: #ffffff;
+    border: 1px solid #555555;
+    padding: 4px;
+    font-family: sans-serif;
+    font-size: 12px;
+    margin-bottom: 5px;
+  }
+  .textarea-field {
+    height: 54px;
+    resize: none;
+  }
+  .btn {
+    display: inline-block;
+    background-color: #2b2b2b;
+    color: #ffffff;
+    border: 1px solid #666666;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    margin-right: 4px;
+    margin-bottom: 4px;
+  }
+  .btn-primary {
+    background-color: #0055aa;
+    border-color: #3388dd;
+  }
+  /* Foco de alto contraste obligatorio para navegacion D-Pad */
+  .input-field:focus,
+  .textarea-field:focus,
+  .select-field:focus,
+  .btn:focus,
+  .chat-box:focus,
+  .debug-box:focus {
+    outline: none;
+    border: 2px solid #ffcc00;
+    background-color: #222200;
+  }
+  .chat-box {
+    background-color: #0d0d0d;
+    border: 1px solid #444444;
+    padding: 5px;
+    min-height: 85px;
+    max-height: 150px;
+    overflow-y: auto;
+    margin-bottom: 6px;
+    word-wrap: break-word;
+  }
+  .msg {
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px dashed #2a2a2a;
+  }
+  .msg-user {
+    color: #88ccff;
+  }
+  .msg-ai {
+    color: #e6ffe6;
+  }
+  .debug-box {
+    background-color: #000000;
+    border: 1px solid #552222;
+    color: #ff9999;
+    font-family: monospace;
+    font-size: 10px;
+    padding: 4px;
+    max-height: 95px;
+    overflow-y: auto;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+  }
+  .hidden {
+    display: none;
+  }
+  .softkey-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background-color: #000000;
+    border-top: 1px solid #444444;
+    padding: 2px 6px;
+    font-size: 11px;
+    font-weight: bold;
+    color: #ffffff;
+  }
+  .sk-left {
+    float: left;
+  }
+  .sk-right {
+    float: right;
+  }
+  .clearfix {
+    clear: both;
+  }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-title">KaiLLM v1.1 (Gecko 48)</div>
+    <div id="statusText" class="status-bar">Estado: Listo</div>
+  </div>
+
+  <!-- VISTA PRINCIPAL DE CHAT -->
+  <div id="viewChat">
+    <div id="chatContainer" class="chat-box" tabindex="0">
+      <div class="msg msg-ai"><b>Sistema:</b> Configura tu Endpoint/Key en Ajustes (SoftLeft) o escribe abajo.</div>
+    </div>
+
+    <label class="label" for="promptInput">Mensaje:</label>
+    <textarea id="promptInput" class="textarea-field" tabindex="0" placeholder="Escribe tu consulta..."></textarea>
+
+    <div>
+      <button id="btnSend" class="btn btn-primary" tabindex="0" type="button">Enviar</button>
+      <button id="btnClear" class="btn" tabindex="0" type="button">Limpiar</button>
+      <button id="btnToggleDebug" class="btn" tabindex="0" type="button">Log</button>
+    </div>
+
+    <div id="debugPanel" class="section-box hidden" style="margin-top:6px;">
+      <div class="label">Log de Red / HTTP (XHR):</div>
+      <div id="debugOutput" class="debug-box" tabindex="0">Sin peticiones aun.</div>
+    </div>
+  </div>
+
+  <!-- VISTA DE CONFIGURACION -->
+  <div id="viewConfig" class="section-box hidden">
+    <div style="font-weight:bold; color:#ffcc00; margin-bottom:5px;">Ajustes de Conexion</div>
+
+    <label class="label" for="cfgMode">Modo de Endpoint:</label>
+    <select id="cfgMode" class="select-field" tabindex="0">
+      <option value="proxy">Proxy Simple (Apps Script / JSON)</option>
+      <option value="openai">Estandar OpenAI (/chat/completions)</option>
+    </select>
+
+    <label class="label" for="cfgUrl">URL HTTPS del Endpoint:</label>
+    <input id="cfgUrl" class="input-field" type="text" tabindex="0" placeholder="https://...">
+
+    <label class="label" for="cfgKey">API Key (se guarda local):</label>
+    <input id="cfgKey" class="input-field" type="password" tabindex="0" placeholder="AIza... o sk-...">
+
+    <label class="label" for="cfgModel">Modelo (solo modo OpenAI):</label>
+    <input id="cfgModel" class="input-field" type="text" tabindex="0" value="gemini-2.5-flash">
+
+    <button id="btnSaveCfg" class="btn btn-primary" tabindex="0" type="button">Guardar Ajustes</button>
+  </div>
+
+  <!-- BARRA INFERIOR SOFTKEYS -->
+  <div class="softkey-bar">
+    <span id="skLeftLabel" class="sk-left">Ajustes</span>
+    <span id="skRightLabel" class="sk-right">Enviar</span>
+    <div class="clearfix"></div>
+  </div>
+
+<script>
+(function() {
+  // Referencias DOM (ES5/ES6 temprano estricto para Gecko 48)
+  var statusText = document.getElementById("statusText");
+  var viewChat = document.getElementById("viewChat");
+  var viewConfig = document.getElementById("viewConfig");
+  var chatContainer = document.getElementById("chatContainer");
+  var promptInput = document.getElementById("promptInput");
+  var btnSend = document.getElementById("btnSend");
+  var btnClear = document.getElementById("btnClear");
+  var btnToggleDebug = document.getElementById("btnToggleDebug");
+  var debugPanel = document.getElementById("debugPanel");
+  var debugOutput = document.getElementById("debugOutput");
+
+  var cfgMode = document.getElementById("cfgMode");
+  var cfgUrl = document.getElementById("cfgUrl");
+  var cfgKey = document.getElementById("cfgKey");
+  var cfgModel = document.getElementById("cfgModel");
+  var btnSaveCfg = document.getElementById("btnSaveCfg");
+
+  var skLeftLabel = document.getElementById("skLeftLabel");
+  var skRightLabel = document.getElementById("skRightLabel");
+
+  var isConfigOpen = false;
+  var isSending = false;
+  var MAX_MESSAGES = 6;
+
+  // Utilidad de estado y log visual
+  function setStatus(msg) {
+    statusText.textContent = "Estado: " + msg;
+  }
+
+  function logDebug(info) {
+    debugOutput.textContent = info;
+  }
+
+  function showDebugPanel() {
+    debugPanel.className = "section-box";
+  }
+
+  // Carga y guardado seguro en localStorage
+  function loadConfig() {
+    try {
+      var savedMode = localStorage.getItem("kaillm_mode");
+      var savedUrl = localStorage.getItem("kaillm_url");
+      var savedKey = localStorage.getItem("kaillm_key");
+      var savedModel = localStorage.getItem("kaillm_model");
+
+      if (savedMode) { cfgMode.value = savedMode; }
+      if (savedUrl) { cfgUrl.value = savedUrl; }
+      if (savedKey) { cfgKey.value = savedKey; }
+      if (savedModel) { cfgModel.value = savedModel; }
+    } catch (e) {
+      logDebug("Error leyendo localStorage: " + e.message);
+    }
+  }
+
+  function saveConfig() {
+    try {
+      var cleanUrl = cfgUrl.value.trim();
+      var cleanKey = cfgKey.value.trim();
+      var cleanModel = cfgModel.value.trim();
+
+      localStorage.setItem("kaillm_mode", cfgMode.value);
+      localStorage.setItem("kaillm_url", cleanUrl);
+      localStorage.setItem("kaillm_key", cleanKey);
+      localStorage.setItem("kaillm_model", cleanModel || "gemini-2.5-flash");
+
+      cfgUrl.value = cleanUrl;
+      cfgKey.value = cleanKey;
+      cfgModel.value = cleanModel || "gemini-2.5-flash";
+
+      setStatus("Ajustes guardados");
+      toggleConfigView(false);
+    } catch (e) {
+      setStatus("Error guardando ajustes");
+      logDebug("Error localStorage: " + e.message);
+    }
+  }
+
+  function toggleConfigView(forceState) {
+    isConfigOpen = (typeof forceState === "boolean") ? forceState : !isConfigOpen;
+    if (isConfigOpen) {
+      viewChat.className = "hidden";
+      viewConfig.className = "section-box";
+      skLeftLabel.textContent = "Volver";
+      skRightLabel.textContent = "Guardar";
+      cfgMode.focus();
+    } else {
+      viewConfig.className = "section-box hidden";
+      viewChat.className = "";
+      skLeftLabel.textContent = "Ajustes";
+      skRightLabel.textContent = "Enviar";
+      promptInput.focus();
+    }
+  }
+
+  // Gestion de mensajes en DOM con limite de memoria
+  function appendMessage(role, text) {
+    var div = document.createElement("div");
+    div.className = (role === "user") ? "msg msg-user" : "msg msg-ai";
+
+    var prefix = document.createElement("b");
+    prefix.textContent = (role === "user") ? "Tu: " : "IA: ";
+
+    var content = document.createTextNode(text);
+    div.appendChild(prefix);
+    div.appendChild(content);
+    chatContainer.appendChild(div);
+
+    while (chatContainer.childNodes.length > MAX_MESSAGES) {
+      chatContainer.removeChild(chatContainer.firstChild);
+    }
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+  }
+
+  // Peticion HTTP controlada via XMLHttpRequest (Gecko 48 seguro)
+  function sendRequest() {
+    if (isSending) { return; }
+
+    var promptText = promptInput.value.trim();
+    if (!promptText) {
+      setStatus("Escribe un mensaje primero");
+      promptInput.focus();
+      return;
+    }
+
+    var endpointUrl = cfgUrl.value.trim();
+    var apiKey = cfgKey.value.trim();
+    var mode = cfgMode.value;
+    var modelName = cfgModel.value.trim() || "gemini-2.5-flash";
+
+    if (!endpointUrl) {
+      setStatus("Falta URL en Ajustes");
+      toggleConfigView(true);
+      return;
+    }
+
+    if (endpointUrl.indexOf("https://") !== 0) {
+      setStatus("Error: URL debe ser HTTPS");
+      logDebug("Bloqueado por seguridad: GitHub Pages requiere HTTPS en el destino.");
+      showDebugPanel();
+      return;
+    }
+
+    isSending = true;
+    setStatus("Enviando...");
+    appendMessage("user", promptText);
+    promptInput.value = "";
+
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", endpointUrl, true);
+    xhr.timeout = 25000;
+
+    var payloadObj = null;
+
+    if (mode === "proxy") {
+      // text/plain evita preflight OPTIONS en Google Apps Script / proxies simples
+      xhr.setRequestHeader("Content-Type", "text/plain;charset=UTF-8");
+      payloadObj = {
+        apiKey: apiKey,
+        prompt: promptText,
+        model: modelName
+      };
+    } else {
+      // Modo OpenAI compatible estricto
+      xhr.setRequestHeader("Content-Type", "application/json;charset=UTF-8");
+      if (apiKey) {
+        xhr.setRequestHeader("Authorization", "Bearer " + apiKey);
+      }
+      payloadObj = {
+        model: modelName,
+        messages: [
+          { role: "user", content: promptText }
+        ]
+      };
+    }
+
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState === 4) {
+        isSending = false;
+        var rawResp = xhr.responseText || "";
+        var debugHeader = "MODE: " + mode + " | STATUS: " + xhr.status + " | READY: " + xhr.readyState + "\\n";
+        logDebug(debugHeader + rawResp.substring(0, 800));
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+          var parsed = null;
+          try {
+            parsed = JSON.parse(rawResp);
+          } catch (e) {
+            setStatus("Error parseando JSON");
+            showDebugPanel();
+            appendMessage("ai", "[Respuesta no JSON]: " + rawResp.substring(0, 200));
+            return;
+          }
+
+          var replyText = "";
+          if (parsed && typeof parsed.reply === "string") {
+            replyText = parsed.reply;
+          } else if (parsed && parsed.choices && parsed.choices[0] && parsed.choices[0].message) {
+            replyText = parsed.choices[0].message.content;
+          } else if (parsed && parsed.error) {
+            setStatus("Error API");
+            showDebugPanel();
+            appendMessage("ai", "[Error API]: " + JSON.stringify(parsed.error));
+            return;
+          } else {
+            replyText = rawResp;
+          }
+
+          setStatus("Listo (HTTP " + xhr.status + ")");
+          appendMessage("ai", replyText);
+        } else if (xhr.status === 0) {
+          setStatus("Error de Red / CORS (0)");
+          showDebugPanel();
+          appendMessage("ai", "[Fallo HTTP 0]: Revisa CORS, conexion o URL HTTPS.");
+        } else {
+          setStatus("Error HTTP " + xhr.status);
+          showDebugPanel();
+          appendMessage("ai", "[HTTP " + xhr.status + "]: Revisa el panel Log para ver el detalle.");
+        }
+      }
+    };
+
+    xhr.ontimeout = function() {
+      isSending = false;
+      setStatus("Tiempo agotado (Timeout)");
+      logDebug("TIMEOUT: La peticion supero los 25 segundos sin respuesta.");
+      showDebugPanel();
+      appendMessage("ai", "[Timeout]: El servidor tardo demasiado en responder.");
+    };
+
+    xhr.onerror = function() {
+      isSending = false;
+      setStatus("Error de red XHR");
+      logDebug("XHR ONERROR: Fallo de red o bloqueo de seguridad antes de recibir HTTP status.");
+      showDebugPanel();
+    };
+
+    try {
+      xhr.send(JSON.stringify(payloadObj));
+    } catch (sendErr) {
+      isSending = false;
+      setStatus("Error al enviar XHR");
+      logDebug("EXCEPCION SEND: " + sendErr.message);
+      showDebugPanel();
+    }
+  }
+
+  // Navegacion D-Pad y Softkeys para KaiOS
+  function getFocusableElements() {
+    var root = isConfigOpen ? viewConfig : viewChat;
+    var nodes = root.querySelectorAll("[tabindex='0']");
+    var visible = [];
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].offsetParent !== null) {
+        visible.push(nodes[i]);
+      }
+    }
+    return visible;
+  }
+
+  function moveFocus(step) {
+    var items = getFocusableElements();
+    if (items.length === 0) { return; }
+    var currentIndex = -1;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] === document.activeElement) {
+        currentIndex = i;
+        break;
+      }
+    }
+    var nextIndex = currentIndex + step;
+    if (nextIndex < 0) { nextIndex = items.length - 1; }
+    if (nextIndex >= items.length) { nextIndex = 0; }
+    items[nextIndex].focus();
+  }
+
+  document.addEventListener("keydown", function(e) {
+    var key = e.key;
+    var activeTag = document.activeElement ? document.activeElement.tagName : "";
+
+    if (key === "SoftLeft") {
+      e.preventDefault();
+      toggleConfigView();
+      return;
+    }
+
+    if (key === "SoftRight") {
+      e.preventDefault();
+      if (isConfigOpen) {
+        saveConfig();
+      } else {
+        sendRequest();
+      }
+      return;
+    }
+
+    if (key === "ArrowDown") {
+      if (activeTag !== "SELECT" && activeTag !== "TEXTAREA") {
+        e.preventDefault();
+        moveFocus(1);
+      }
+    } else if (key === "ArrowUp") {
+      if (activeTag !== "SELECT" && activeTag !== "TEXTAREA") {
+        e.preventDefault();
+        moveFocus(-1);
+      }
+    }
+  });
+
+  // Eventos de botones
+  btnSend.addEventListener("click", sendRequest);
+  btnSaveCfg.addEventListener("click", saveConfig);
+
+  btnClear.addEventListener("click", function() {
+    chatContainer.innerHTML = "";
+    appendMessage("ai", "Historial limpiado.");
+    setStatus("Listo");
+  });
+
+  btnToggleDebug.addEventListener("click", function() {
+    if (debugPanel.className.indexOf("hidden") !== -1) {
+      debugPanel.className = "section-box";
+    } else {
+      debugPanel.className = "section-box hidden";
+    }
+  });
+
+  // Inicializacion
+  loadConfig();
+  promptInput.focus();
+})();
+</script>
+</body>
+</html>
+"""
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(audited_html)
+
+print("Longitud total:", len(audited_html), "caracteres")
+print("Inicio:", repr(audited_html[:40]))
+print("Fin:", repr(audited_html[-40:]))
+
